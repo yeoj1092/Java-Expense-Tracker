@@ -21,6 +21,8 @@ public class Main {
                     switch(choice){
                         case "1" -> handleAddExpense(scanner);
                         case "2" -> handleListExpense();
+                        case "3" -> handleFilterByCategory(scanner);
+                        case "4" -> handleTotalsMenu(scanner);
                         case "0" -> {
                             running = false;
                             System.out.println("Goodbye!");
@@ -101,4 +103,52 @@ public class Main {
                 }
             }
     }
+
+    private static void handleFilterByCategory(Scanner scanner){
+            Category category = readCategory(scanner);
+            List<Expense> matches = service.findByCategory(category);
+
+            if(matches.isEmpty()){
+                System.out.println("No expenses found for category " + category + ".");
+                return;
+            }
+            System.out.println("Expenses in " + category + ".");
+            matches.forEach(System.out::println);
+    }
+
+    private static void handleTotalsMenu(Scanner scanner){
+        System.out.println("Totals options:");
+        System.out.println("1. Overall total");
+        System.out.println("2. Category total");
+        System.out.println("3. Monthly total (YYYY-MM)");
+        System.out.print("Choose a total view: ");
+        String choice = scanner.nextLine().trim();
+
+        switch(choice){
+            case "1" -> System.out.println("Overall total: " + service.totalAmount());
+            case "2" -> {
+                Category category = readCategory(scanner);
+                System.out.println(category + " total: " + service.totalByCategory(category));
+            }
+            case "3" -> {
+                YearMonth month = readYearMonth(scanner, "Enter month (YYYY-MM): ");
+                System.out.println("Total for " + month + ": " + service.totalByMonth(month));
+            }
+            default -> System.out.println("Invalid totals option.");
+        }
+    }
+
+    private static YearMonth readYearMonth(Scanner scanner, String prompt){
+        while(true){
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            try{
+                return YearMonth.parse(input);
+            }catch (DateTimeParseException e){
+                System.out.println("invalid format. Use YYYY-MM (for example, 2026-11).");
+            }
+        }
+    }
+
+
 }
