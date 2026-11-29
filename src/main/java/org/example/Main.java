@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.Scanner;
 
@@ -23,6 +24,8 @@ public class Main {
                         case "2" -> handleListExpense();
                         case "3" -> handleFilterByCategory(scanner);
                         case "4" -> handleTotalsMenu(scanner);
+                        case "5" -> handleUpdateAmount(scanner);
+                        case "6" -> handleDeleteExpense(scanner);
                         case "0" -> {
                             running = false;
                             System.out.println("Goodbye!");
@@ -150,5 +153,42 @@ public class Main {
         }
     }
 
+    private static void handleUpdateAmount(Scanner scanner){
+        UUID id = readUuid(scanner, "Enter expense ID to update: ");
+        BigDecimal newAmount= readBigDecimal(scanner, "Enter new amount: ");
 
+        try {
+            boolean updated = service.updateAmount(id, newAmount);
+            if(updated){
+                System.out.println("Expense updated.");
+            }else{
+                System.out.println("No expense found with ID: " + id);
+            }
+        }catch (IllegalArgumentException e){
+            System.out.println("Invalid amount: "+ e.getMessage());
+        }
+    }
+
+    private static void handleDeleteExpense(Scanner scanner){
+            UUID id = readUuid(scanner, "Enter expense ID to delete: ");
+
+            boolean removed = service.removeExpense(id);
+            if(removed){
+                System.out.println("Expense deleted.");
+            }else{
+                System.out.println("No expense found with ID: " + id);
+            }
+    }
+
+    private static UUID readUuid(Scanner scanner, String prompt) {
+        while(true){
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            try{
+                return UUID.fromString(input);
+            }catch (IllegalArgumentException e){
+                System.out.println("Invalid UUID format. Please try again.");
+            }
+        }
+    }
 }
