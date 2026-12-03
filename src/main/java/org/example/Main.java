@@ -1,20 +1,25 @@
 package org.example;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 import java.util.Scanner;
 
 
 public class Main {
     private static final ExpenseService service = new ExpenseService();
+
+    private static final Path DATA_FILE = Path.of("data", "expenses.csv");
+    private static final CsvExpenseStorage storage = new CsvExpenseStorage(DATA_FILE);
         public static void main(String[] args){
             try(Scanner scanner = new Scanner(System.in)){
                 boolean running = true;
+                loadSavedExpenses();
                 while(running){
                     printMenu();
                     String choice = scanner.nextLine().trim();
@@ -48,7 +53,7 @@ public class Main {
             System.out.print("Select an option. ");
        }
        private static void handleAddExpense(Scanner scanner){
-            System.out.println("Description:  ");
+            System.out.print("Description:  ");
             String description = scanner.nextLine().trim();
 
             BigDecimal amount = readBigDecimal(scanner, "Amount (e.g. 5.50): ");
@@ -57,6 +62,7 @@ public class Main {
 
             Expense expense = new Expense(UUID.randomUUID(), description, amount, category, date);
             service.addExpense(expense);
+            saveExpenses();
             System.out.println("Added: "+ expense);
        }
        private static void handleListExpense(){
@@ -160,6 +166,7 @@ public class Main {
         try {
             boolean updated = service.updateAmount(id, newAmount);
             if(updated){
+                saveExpenses();
                 System.out.println("Expense updated.");
             }else{
                 System.out.println("No expense found with ID: " + id);
@@ -174,6 +181,7 @@ public class Main {
 
             boolean removed = service.removeExpense(id);
             if(removed){
+                saveExpenses();
                 System.out.println("Expense deleted.");
             }else{
                 System.out.println("No expense found with ID: " + id);
@@ -191,4 +199,27 @@ public class Main {
             }
         }
     }
+
+    private static void loadSavedExpenses() {
+        try {
+            List<Expense> saved = storage.loadAll();
+            saved.forEach(service::addExpense);
+            if (!saved.isEmpty()) {
+                System.out.println("Loaded " + saved.size() + " saved expense(s).");
+            }
+        } catch (IOException e) {
+            System.out.println("Could not load saved expenses: " + e.getMessage());
+        }
+    }
+
+    private static void saveExpenses() {
+        try {
+            storage.saveAll(service.getAllExpenses());
+        } catch (IOException e) {
+            System.out.println("Could not save expenses: " + e.getMessage());
+        }
+    }
+
+
+
 }
